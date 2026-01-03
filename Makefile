@@ -7,25 +7,39 @@
 # SHUD model is a heritage of Penn State Integrated Hydrologic Model (PIHM).
 # -----------------------------------------------------------------
 #  Prerequisite:
-#  1 install sundials 5.0+ via https://computation.llnl.gov/projects/sundials/sundials-software.
-#  2 If parallel-computing is prefered, please install OpenMP.
-#	 For mac: 
-#	  		brew install llvm clang
+#  1 Install SUNDIALS 5.0+ using ONE of these methods:
+#    Option A: System package (recommended for Ubuntu/Debian):
+#              sudo apt-get install libsundials-dev
+#    Option B: Build from source via configure script:
+#              make cvode
+#    Option C: Manual install from https://computation.llnl.gov/projects/sundials
+#
+#  2 If parallel-computing is preferred, please install OpenMP.
+#	 For mac:
+#	  		brew install llvm clang
 #			brew install libomp
-#			compile flags for OpenMP: 
+#			compile flags for OpenMP:
 #				-Xpreprocessor -fopenmp -lomp
 #			Library/Include paths:
-#				-L/usr/local/opt/libomp/lib 
+#				-L/usr/local/opt/libomp/lib
 #				-I/usr/local/opt/libomp/include
-#			
+#
 # -----------------------------------------------------------------
 # Configure this File:
 # 1 Path of SUNDIALS_DIR. [CRITICAL]
-# 2 Path of OpenMP if parallel is preffered.
+# 2 Path of OpenMP if parallel is preferred.
 # 3 Path of SRC_DIR, default is "SRC_DIR = ."
 # 4 Path of BUILT_DIR, default is "BUILT_DIR = ."
 # -----------------------------------------------------------------
-SUNDIALS_DIR = $(HOME)/sundials
+
+# SUNDIALS Configuration - uncomment ONE of these options:
+# Option A: System-installed SUNDIALS (via apt-get install libsundials-dev)
+SUNDIALS_DIR = /usr
+
+# Option B: Manually installed to home directory (via make cvode or manual install)
+# SUNDIALS_DIR = $(HOME)/sundials
+
+# Option C: Custom location
 # SUNDIALS_DIR = /usr/local/sundials
 
 
@@ -75,14 +89,16 @@ INCLUDES = -I ${SUNDIALS_DIR}/include \
 		   -I ${SRC_DIR}/Model \
 		   -I ${SRC_DIR}/ModelData \
 		   -I ${SRC_DIR}/classes \
-		   -I ${SRC_DIR}/Equations 
+		   -I ${SRC_DIR}/Equations
 
-		  
+
 LIBRARIES = -L ${LIB_OMP} \
 			-L ${LIB_SUN} \
+			-L /usr/lib/x86_64-linux-gnu \
 			-L ${LIB_SYS}
 
-RPATH = '-Wl,-rpath,${LIB_SUN}' 
+# Use system library paths for rpath
+RPATH = '-Wl,-rpath,${LIB_SUN}' '-Wl,-rpath,/usr/lib/x86_64-linux-gnu'
 
 LK_FLAGS = -lm -lsundials_cvode -lsundials_nvecserial
 LK_OMP	= -Xpreprocessor -fopenmp -lomp -lsundials_nvecopenmp
@@ -107,11 +123,16 @@ help:
 	@(echo)
 	@(echo '       make clean    	- remove all executable files')
 	@(echo)
+	@(echo)
+	@echo "If you get linker errors about -lsundials_cvode, install SUNDIALS first:"
+	@echo "  Ubuntu/Debian: sudo apt-get install libsundials-dev"
+	@echo "  Or run: make cvode"
+	@(echo)
 cvode CVODE:
 	@echo '...Install SUNDIALS/CVODE for your ...'
 	chmod +x configure
 	./configure
-	@echo 
+	@echo
 
 shud SHUD: ${MAIN_shud} $(SRC) $(SRC_H)
 	@echo '...Compiling shud ...'
@@ -140,17 +161,16 @@ clean:
 	@echo
 	@echo "  rm -f *.o"
 	@rm -f *.o
-	
+
 	@echo "  rm -f ${TARGET_EXEC}"
 	@rm -f ${TARGET_EXEC}
-	
+
 	@echo "  rm -f ${TARGET_OMP}"
 	@rm -f ${TARGET_OMP}
-	
+
 	@echo
 	@echo "Done."
 	@echo
-
 
 
 
